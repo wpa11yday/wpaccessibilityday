@@ -70,3 +70,32 @@ function wpad_registration_link( $atts ) {
 	return sprintf( '<a class="button" href="%s">%s</a>', esc_url( $url ), esc_html( $label ) );
 }
 add_shortcode( 'wpad_registration', 'wpad_registration_link' );
+
+/**
+ * Skip the padded header widget if its only content is a hidden registration link.
+ *
+ * @param array|false $instance Widget settings, or false to hide the widget.
+ * @param WP_Widget   $widget   Current widget.
+ * @param array       $args     Sidebar display arguments.
+ * @return array|false
+ */
+function wpad_hide_empty_registration_widget( $instance, $widget, $args ) {
+	if ( 'entry-header-cta' !== ( $args['id'] ?? '' ) || ! ( $widget instanceof WP_Widget_Block ) || empty( $instance['content'] ) ) {
+		return $instance;
+	}
+
+	$blocks = parse_blocks( trim( $instance['content'] ) );
+	if ( 1 !== count( $blocks ) || 'core/shortcode' !== $blocks[0]['blockName'] ) {
+		return $instance;
+	}
+
+	// Do not run other shortcodes or hide a block containing additional text.
+	$content = trim( $blocks[0]['innerHTML'] );
+	$pattern = get_shortcode_regex( array( 'wpad_registration' ) );
+	if ( preg_match( '/^' . $pattern . '$/', $content ) && '' === do_shortcode( $content ) ) {
+		return false;
+	}
+
+	return $instance;
+}
+add_filter( 'widget_display_callback', 'wpad_hide_empty_registration_widget', 10, 3 );

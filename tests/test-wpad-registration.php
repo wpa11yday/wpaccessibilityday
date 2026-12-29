@@ -53,4 +53,19 @@ class Test_Wpad_Registration extends WP_UnitTestCase {
 		$this->assertSame( '', do_shortcode( '[wpad_registration open_text="  "]' ) );
 		$this->assertStringContainsString( '>You &amp; me</a>', do_shortcode( '[wpad_registration open_text="You & me"]' ) );
 	}
+
+	/**
+	 * The homepage should not display a padded, empty panel for a hidden link.
+	 */
+	public function test_standalone_header_widget() {
+		delete_option( 'wpcs_registration_open' );
+		$widget   = new WP_Widget_Block();
+		$header   = array( 'id' => 'entry-header-cta' );
+		$instance = array( 'content' => "<!-- wp:shortcode -->\n[wpad_registration]\n<!-- /wp:shortcode -->" );
+		$this->assertFalse( apply_filters( 'widget_display_callback', $instance, $widget, $header ) );
+		$this->assertSame( $instance, apply_filters( 'widget_display_callback', $instance, $widget, array( 'id' => 'sidebar' ) ) );
+
+		$instance['content'] .= '<!-- wp:paragraph --><p>Event details</p><!-- /wp:paragraph -->';
+		$this->assertSame( $instance, apply_filters( 'widget_display_callback', $instance, $widget, $header ) );
+	}
 }
