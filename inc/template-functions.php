@@ -30,3 +30,25 @@ function wp_accessibility_day_pingback_header() {
 	}
 }
 add_action( 'wp_head', 'wp_accessibility_day_pingback_header' );
+
+/**
+ * Send visitors to the network translation page when an event site has none.
+ */
+function wpad_redirect_missing_translate_page() {
+	global $wp;
+
+	if ( ! is_multisite() || is_main_site() || ! is_404() || 'translate' !== $wp->request ) {
+		return;
+	}
+
+	if ( ! in_array( $_SERVER['REQUEST_METHOD'], array( 'GET', 'HEAD' ), true ) ) {
+		return;
+	}
+
+	// Avoid the admin fallback on sites mapped to a different host.
+	$destination = wp_validate_redirect( network_home_url( '/translate/' ) );
+	if ( $destination && wp_safe_redirect( $destination ) ) {
+		exit;
+	}
+}
+add_action( 'template_redirect', 'wpad_redirect_missing_translate_page', 9 );
